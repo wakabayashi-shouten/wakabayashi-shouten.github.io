@@ -13,6 +13,7 @@ var CFG = {
   MAIL_ON: true,   // ★確定の URL をメールで自動送信するか（メールアドレスを書いた人だけ）。false にすると全部 SMS
   MAIL_NOKOSU: 5,   // 今日あと何通 送れるか（無料の Gmail は1日 100 通）がこの数以下なら、メールは送らず SMS で
   TENPO: ['本店', '八幡支店', '浦安支店', '松戸支店', '城東営業部', '大島支店', '監査部'],   // ★ご注文の方の「店舗名など」（タッチで選ぶ・下に自由に書く欄も・表の「メモ」列へ・11/25 賢さん）
+  GENTEI: { harami: 20 },   // ★数量限定の品（key: 全体の数）。ハラミは全体で 20 パックまで（取消を除いて数える・月曜に数え直したらここを直す・11/29 賢さん）
   HAM_OPEN: true,   // ★ハムの発送（桑原ハムさんから直送）を受けるか。false にすると「準備中」で押せない
   // 郵送（当社のクール便）は次のセットだけ（1件＝1箱＝1か所）。q＝品の key と数（11/21 賢さん：ハラミはやめ、工場のシークレットへ）
   SETS: [
@@ -27,6 +28,8 @@ var CFG = {
   ITEMS: [
     { key: 'sir', how: 'kojo', col: 'サーロイン', name: '冷凍 和牛サーロイン薄切り', unit: 'パック', price: 5000, note: '1パック 約330g' },
     { key: 'buta', how: 'kojo', col: '豚', name: '冷凍 林SPF豚 ロース薄切り', unit: 'パック', price: 2500, note: '1パック 約550g・<a href="https://www.hayashi-spf.co.jp/h-spf.html" target="_blank">林SPF のサイト</a>' },
+    { key: 'harami', how: 'kojo', col: 'ハラミ', name: '冷凍 国産 牛ハラミ', unit: 'パック', price: 5000, gentei: 1, note: '1パック 約330g・数量限定' },
+    { key: 'genk', how: 'kojo', col: 'ハム原木', hin: 'ハム原木', name: '桑原ハム 生原木ロースハム 約1kg', unit: '本', price: 5000, note: '約1kg（冷蔵）' },
     { key: 'slice', how: 'kojo', col: 'スライス', hin: 'スライス5P', name: '桑原ハム ロースハム 100gスライスパック ×5', unit: 'セット', price: 2500, was: 2750, tag: '10%オフ・工場直売会のみの限定価格', note: '100g×5パック（冷蔵）・5パック単位のみ' },
     { key: 'genboku', how: 'hamb', col: '発送_原木1kg', name: '桑原ハム 生原木ロースハム 約1kg', unit: '本', price: 5000, kg: 1, note: '約1kg・冷蔵でお届け・<a href=\"https://kuwahara-ham.co.jp/\" target=\"_blank\">桑原ハムのサイト</a>' },
     { key: 'slice10', how: 'hamb', col: '発送_スライス10P', name: '桑原ハム ロースハム スライス 100g×10パック', unit: '箱', price: 5500, kg: 1, note: '100g×10パックで1箱（約1kg）・冷蔵でお届け' }
@@ -47,8 +50,8 @@ function faxHtml_() {
   var kt = PropertiesService.getScriptProperties().getProperty('KEITAI') || '';
   var nt = function (x) { return String(x.note || '').replace(/<a[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, '').replace(/[・\s]+$/, ''); };   // 「○○のサイト」のリンクは紙に出さない
   var RZ = '<span class="rz">冷凍</span>', nm = function (x) { return /^冷凍\s*/.test(x.name) ? RZ + x.name.replace(/^冷凍\s*/, '') : x.name; };   // 冷凍は青い印で（注文ページの札と同じ）
-  var FN = { sir: '和牛サーロイン薄切り（約330g）', buta: '林SPF豚ロース薄切り（約550g）', slice: 'ロースハム 5パック（100g×5）', genboku: 'ロースハム 原木（約1kg）', slice10: 'ロースハム 10パック（100g×10）', s2: '牛牛セット（サーロイン×2）', sb: '牛豚セット（サーロイン＋豚ロース）', b2: '豚豚セット（豚ロース×2）' };   // FAX の紙は短い名前で（11/25 賢さん）
-  var row_ = function (x) { if (FN[x.key]) return '<tr><td>' + ({ sir: 1, buta: 1 }[x.key] ? RZ : '') + FN[x.key] + '</td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; return '<tr><td>' + nm(x) + ' <span class="s">' + nt(x) + '</span></td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; };
+  var FN = { sir: '和牛サーロイン薄切り（約330g）', buta: '林SPF豚ロース薄切り（約550g）', harami: 'ハラミ（約330g）数量限定', genk: 'ロースハム 原木（約1kg）', slice: 'ロースハム 5パック（100g×5）', genboku: 'ロースハム 原木（約1kg）', slice10: 'ロースハム 10パック（100g×10）', s2: '牛牛セット（サーロイン×2）', sb: '牛豚セット（サーロイン＋豚ロース）', b2: '豚豚セット（豚ロース×2）' };   // FAX の紙は短い名前で（11/25 賢さん）
+  var row_ = function (x) { if (FN[x.key]) return '<tr><td>' + ({ sir: 1, buta: 1, harami: 1 }[x.key] ? RZ : '') + FN[x.key] + '</td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; return '<tr><td>' + nm(x) + ' <span class="s">' + nt(x) + '</span></td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; };
   var sec_ = function (t) { return '<tr><td colspan="3" class="sec">' + t + '</td></tr>'; };
   var pr = {}; CFG.ITEMS.forEach(function (x) { pr[x.key] = x.price; });
   var st = CFG.SETS.map(function (x) { var y = 0; Object.keys(x.q).forEach(function (k) { y += x.q[k] * pr[k]; }); return '<tr><td>' + RZ + (FN[x.key] || x.name + ' <span class="s">' + x.note + '</span>') + '</td><td class="r">' + y.toLocaleString() + '円</td><td class="r">箱</td></tr>'; }).join('');
@@ -66,7 +69,7 @@ function faxHtml_() {
     + '<h2>受け取り方（当てはまる物に ✓・いくつでも）</h2>'
     + '<span class="ok"><b>12/30 工場直売会</b>（11時〜14時・当日現金）</span><span class="ok"><b>ギフトボックス発送</b>（' + CFG.HASSO1 + '）</span>' + (CFG.HAM_OPEN ? '<span class="ok"><b>ロースハム発送</b>（桑原ハムさんから）</span>' : '')
     + '<h2>品と数</h2><table><tr><th style="width:auto">品</th><th class="w1">値段（税込）</th><th style="width:24%">数</th></tr>'
-    + sec_('① 12/30 工場直売会で受け取る品（当日現金）') + itemsFor_('kojo').map(row_).join('')
+    + sec_('① 12/30 工場直売会で受け取る品（当日現金）') + itemsFor_('kojo').map(row_).join('') + '<tr><td colspan="3" class="s">※ ステーキの販売はありません。</td></tr>'
     + sec_('② ギフトボックス（' + CFG.HASSO1 + ' クール便で発送）') + st + '<tr><td>送料 <span class="s">（お届け先1か所につき）1〜6箱 2,000円／7〜12箱 4,000円</span></td><td class="r">' + CFG.SORYO_REITO.toLocaleString() + '円</td><td></td></tr>'
     + (CFG.HAM_OPEN ? sec_('③ ロースハム発送（桑原ハムさんから直送）') + itemsFor_('hamb').map(row_).join('') + '<tr><td>送料 <span class="s">（お届け先ごと）</span></td><td class="r">' + CFG.HAM_SORYO.toLocaleString() + '円</td><td></td></tr>' : '')
     + '<tr><td class="r" style="height:34px"><b>合計金額</b></td><td colspan="2" class="r" style="font-size:14px">円</td></tr></table>'
