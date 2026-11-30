@@ -13,9 +13,9 @@ var CFG = {
   MAIL_ON: true,   // ★確定の URL をメールで自動送信するか（メールアドレスを書いた人だけ）。false にすると全部 SMS
   MAIL_NOKOSU: 5,   // 今日あと何通 送れるか（無料の Gmail は1日 100 通）がこの数以下なら、メールは送らず SMS で
   TENPO: ['本店', '八幡支店', '浦安支店', '松戸支店', '城東営業部', '大島支店', '監査部'],   // ★ご注文の方の「店舗名など」（タッチで選ぶ・下に自由に書く欄も・表の「メモ」列へ・11/25 賢さん）
-  GENTEI: { harami: 12 },   // ★数量限定の品（key: 全体の数）。ハラミは全体で 12 パックまで（11/30 在庫12に直す）（取消を除いて数える・月曜に数え直したらここを直す・11/29 賢さん）
+  GENTEI: { harami: 12 },
   HAM_OPEN: true,   // ★ハムの発送（桑原ハムさんから直送）を受けるか。false にすると「準備中」で押せない
-  // 郵送（当社のクール便）は次のセットだけ（1件＝1箱＝1か所）。q＝品の key と数（11/21 賢さん：ハラミはやめ、工場のシークレットへ）
+
   SETS: [
     { key: 's2', name: '牛牛セット', note: '和牛サーロイン薄切り 約330g×2パック', q: { sir: 2 } },
     { key: 'sb', name: '牛豚セット', note: '和牛サーロイン薄切り 約330g＋林SPF豚 ロース薄切り 約550g', q: { sir: 1, buta: 1 } },
@@ -28,7 +28,6 @@ var CFG = {
   ITEMS: [
     { key: 'sir', how: 'kojo', col: 'サーロイン', name: '冷凍 和牛サーロイン薄切り', unit: 'パック', price: 5000, note: '1パック 約330g' },
     { key: 'buta', how: 'kojo', col: '豚', name: '冷凍 林SPF豚 ロース薄切り', unit: 'パック', price: 2500, note: '1パック 約550g・<a href="https://www.hayashi-spf.co.jp/h-spf.html" target="_blank">林SPF のサイト</a>' },
-    { key: 'harami', how: 'kojo', col: 'ハラミ', name: '冷凍 国産 牛ハラミ', unit: 'パック', price: 5000, gentei: 1, note: '1パック 約330g・数量限定' },
     { key: 'genk', how: 'kojo', col: 'ハム原木', hin: 'ハム原木', name: '桑原ハム 生原木ロースハム 約1kg', unit: '本', price: 5000, note: '約1kg（冷蔵）' },
     { key: 'slice', how: 'kojo', col: 'スライス', hin: 'スライス5P', name: '桑原ハム ロースハム 100gスライスパック ×5', unit: 'セット', price: 2500, was: 2750, tag: '10%オフ・工場直売会のみの限定価格', note: '100g×5パック（冷蔵）・5パック単位のみ' },
     { key: 'genboku', how: 'hamb', col: '発送_原木1kg', name: '桑原ハム 生原木ロースハム 約1kg', unit: '本', price: 5000, kg: 1, note: '約1kg・冷蔵でお届け・<a href=\"https://kuwahara-ham.co.jp/\" target=\"_blank\">桑原ハムのサイト</a>' },
@@ -37,7 +36,7 @@ var CFG = {
 };
 function isClosed_() { return new Date() > new Date(CFG.SHIMEKIRI); }
 function shime_(short) { var t = new Date(new Date(CFG.SHIMEKIRI).getTime() + 9 * 3600000); var w = '日月火水木金土'.charAt(t.getUTCDay()); return short ? (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + '（' + w + '）' : (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日（' + w + '）'; }
-function itemsFor_(how) { return CFG.ITEMS.filter(function (it) { return it.how === (how === 'bin25' ? 'kojo' : how); }); }
+function itemsFor_(how) { return itemsOn_().filter(function (it) { return it.how === (how === 'bin25' ? 'kojo' : how); }); }
 function closedHtml_() {
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;margin:0;padding:24px 16px;font-size:20px;color:#222;background:#fffaf2;text-align:center}'
     + '.c{background:#fff;border:3px solid #c00;border-radius:10px;padding:20px;max-width:520px;margin:0 auto}</style></head><body><div class="c">'
@@ -50,7 +49,7 @@ function faxHtml_() {
   var kt = PropertiesService.getScriptProperties().getProperty('KEITAI') || '';
   var nt = function (x) { return String(x.note || '').replace(/<a[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, '').replace(/[・\s]+$/, ''); };   // 「○○のサイト」のリンクは紙に出さない
   var RZ = '<span class="rz">冷凍</span>', nm = function (x) { return /^冷凍\s*/.test(x.name) ? RZ + x.name.replace(/^冷凍\s*/, '') : x.name; };   // 冷凍は青い印で（注文ページの札と同じ）
-  var FN = { sir: '和牛サーロイン薄切り（約330g）', buta: '林SPF豚ロース薄切り（約550g）', harami: 'ハラミ（約330g）数量限定', genk: 'ロースハム 原木（約1kg）', slice: 'ロースハム 5パック（100g×5）', genboku: 'ロースハム 原木（約1kg）', slice10: 'ロースハム 10パック（100g×10）', s2: '牛牛セット（サーロイン×2）', sb: '牛豚セット（サーロイン＋豚ロース）', b2: '豚豚セット（豚ロース×2）' };   // FAX の紙は短い名前で（11/25 賢さん）
+  var FN = { sir: '和牛サーロイン薄切り（約330g）', buta: '林SPF豚ロース薄切り（約550g）', genk: 'ロースハム 原木（約1kg）', slice: 'ロースハム 5パック（100g×5）', genboku: 'ロースハム 原木（約1kg）', slice10: 'ロースハム 10パック（100g×10）', s2: '牛牛セット（サーロイン×2）', sb: '牛豚セット（サーロイン＋豚ロース）', b2: '豚豚セット（豚ロース×2）' };   // FAX の紙は短い名前で（11/25 賢さん）
   var row_ = function (x) { if (FN[x.key]) return '<tr><td>' + ({ sir: 1, buta: 1, harami: 1 }[x.key] ? RZ : '') + FN[x.key] + '</td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; return '<tr><td>' + nm(x) + ' <span class="s">' + nt(x) + '</span></td><td class="r">' + x.price.toLocaleString() + '円</td><td class="r">' + x.unit + '</td></tr>'; };
   var sec_ = function (t) { return '<tr><td colspan="3" class="sec">' + t + '</td></tr>'; };
   var pr = {}; CFG.ITEMS.forEach(function (x) { pr[x.key] = x.price; });
