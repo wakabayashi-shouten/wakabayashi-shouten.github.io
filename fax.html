@@ -36,6 +36,7 @@ var CFG = {
 };
 function isClosed_() { return new Date() > new Date(CFG.SHIMEKIRI); }
 function shime_(short) { var t = new Date(new Date(CFG.SHIMEKIRI).getTime() + 9 * 3600000); var w = '日月火水木金土'.charAt(t.getUTCDay()); return short ? (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + '（' + w + '）' : (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日（' + w + '）'; }
+function itemsOn_() { return CFG.ITEMS.filter(function (it) { return !it.hide; }); }   // 出す品だけ（hide の品は画面・FAX・注文に出さない・11/30）
 function itemsFor_(how) { return itemsOn_().filter(function (it) { return it.how === (how === 'bin25' ? 'kojo' : how); }); }
 function closedHtml_() {
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;margin:0;padding:24px 16px;font-size:20px;color:#222;background:#fffaf2;text-align:center}'
